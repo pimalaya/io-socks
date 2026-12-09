@@ -1,0 +1,37 @@
+[package]
+name = "io-socks"
+description = "I/O-free SOCKS5 client handshake for Rust"
+version = "0.1.0"
+authors = ["Clément DOUIN (soywod) <pimalaya.org@posteo.net>"]
+rust-version = "1.92"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+categories = ["api-bindings", "no-std", "network-programming"]
+keywords = ["io-free", "no-std", "coroutine", "socks", "proxy"]
+homepage = "https://pimalaya.org"
+documentation = "https://docs.rs/io-socks/latest/io_socks"
+repository = "https://github.com/pimalaya/io-socks"
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[features]
+default = ["client"]
+client = ["dep:io-free", "dep:log", "dep:secrecy"]
+
+[[example]]
+name = "std_socks5"
+path = "examples/std_socks5.rs"
+required-features = ["client"]
+
+[dev-dependencies]
+env_logger = "0.11"
+
+[dependencies]
+io-free = { version = "0.1", default-features = false, optional = true }
+log = { version = "0.4", default-features = false, optional = true }
+secrecy = { version = "0.10", default-features = false, optional = true }
+
+[patch.crates-io]
+io-free = { git = "https://github.com/pimalaya/io-free", branch = "master" }
