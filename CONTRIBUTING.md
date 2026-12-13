@@ -13,7 +13,7 @@ Everything below documents only what differs from the Pimalaya standards.
 
 ## Feature matrix
 
-The crate has one feature, `client`, on by default: it gates the handshake and pulls io-free, log and secrecy. It has no std side, no TLS layer and opens no connection.
+The crate has one feature, `client`, on by default: it gates the handshake and pulls io-free, io-net, log and secrecy. It has no std side, no TLS layer and opens no connection.
 
 ```sh
 cargo build                          # default: client

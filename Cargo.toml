@@ -18,7 +18,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
 default = ["client"]
-client = ["dep:io-free", "dep:log", "dep:secrecy"]
+client = ["dep:io-free", "dep:io-net", "dep:log", "dep:secrecy"]
 
 [[example]]
 name = "std_socks5"
@@ -30,8 +30,10 @@ env_logger = "0.11"
 
 [dependencies]
 io-free = { version = "0.1", default-features = false, optional = true }
+io-net = { version = "0.1", default-features = false, optional = true }
 log = { version = "0.4", default-features = false, optional = true }
 secrecy = { version = "0.10", default-features = false, optional = true }
 
 [patch.crates-io]
 io-free = { git = "https://github.com/pimalaya/io-free", branch = "master" }
+io-net = { git = "https://github.com/pimalaya/io-net", branch = "master" }

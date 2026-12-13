@@ -19,12 +19,12 @@ use std::{
 };
 
 use io_free::{
-    buffer::ReadBuffer,
+    buffer::{Handle, ReadBuffer},
     io::Io,
-    net::{Handle, NetError, NetRead, NetWrite},
     pump::{Pump, PumpState},
     vocab,
 };
+use io_net::{NetAnswer, NetError, NetRead, NetWrite};
 use io_socks::{
     rfc1928::{
         address::Socks5Address,

@@ -11,7 +11,8 @@
 mod scripted;
 
 mod connect {
-    use io_free::{io::Io, net::NetError};
+    use io_free::io::Io;
+    use io_net::NetError;
     use io_socks::{
         rfc1928::{address::Socks5Address, connect::*, reply::Socks5Reply},
         rfc1929::Socks5Credentials,
@@ -495,10 +496,8 @@ mod reply {
 mod no_debug {
     use core::{fmt::Debug, marker::PhantomData};
 
-    use io_free::{
-        io::Io,
-        net::{Handle, NetError},
-    };
+    use io_free::{buffer::Handle, io::Io};
+    use io_net::NetError;
     use io_socks::{
         rfc1928::{address::Socks5Address, connect::socks5_connect},
         rfc1929::Socks5Credentials,

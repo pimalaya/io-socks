@@ -11,11 +11,11 @@ use core::{future::Future, pin::pin};
 use std::collections::VecDeque;
 
 use io_free::{
-    buffer::{HostBuffers, ReadBuffer},
-    net::{Handle, NetError, NetRead, NetWrite},
+    buffer::{Handle, HostBuffers, ReadBuffer},
     pump::{Pump, PumpState},
     vocab,
 };
+use io_net::{NetAnswer, NetError, NetRead, NetWrite};
 
 /// The handle every scripted stream has.
 pub const HANDLE: Handle = Handle(0);

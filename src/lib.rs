@@ -5,8 +5,9 @@
 //! # io-socks
 //!
 //! The SOCKS5 client handshake ([RFC 1928], [RFC 1929]) as an I/O-free
-//! coroutine on [io-free](io_free): it asks its host to read and write a
-//! stream already open to the proxy, and never touches a socket.
+//! coroutine on [io-free](io_free) and [io-net](io_net): it asks its host to
+//! read and write a stream already open to the proxy, and never touches a
+//! socket.
 //!
 //! ## Layout
 //!
@@ -17,7 +18,7 @@
 //!
 //! ## Contract
 //!
-//! The handshake is bounded by io-free's `NetRead` and `NetWrite` only: the
+//! The handshake is bounded by io-net's `NetRead` and `NetWrite` only: the
 //! connect to the proxy, the decision to use one, and what runs on the
 //! tunnel (TLS, a plaintext protocol) belong to the caller. It consumes its
 //! messages by their exact length and stops at the tunnel's first byte,
