@@ -39,8 +39,8 @@ const TARGET_HOST: &str = "echo";
 const TARGET_PORT: u16 = 7;
 /// The target's fixed address on the private network of tests/proxy.sh.
 const TARGET_IP: &str = "172.30.57.7";
-/// A name no resolver knows (RFC 2606).
-const UNKNOWN_HOST: &str = "io-socks.invalid";
+/// A port the target does not listen on.
+const CLOSED_PORT: u16 = 9;
 const BANNER: &str = "io-socks-tunnel-ok";
 const HANDLE: Handle = Handle(0);
 
@@ -63,17 +63,18 @@ fn connect(
     tcp: &mut TcpStream,
     credentials: Option<&Socks5Credentials>,
 ) -> Result<(), Socks5ConnectError> {
-    connect_to(tcp, TARGET_HOST, credentials)
+    connect_to(tcp, TARGET_HOST, TARGET_PORT, credentials)
 }
 
-/// Runs the handshake to `host` over `tcp`, one byte per read so the
-/// socket stops at the tunnel's first byte.
+/// Runs the handshake to `host` and `port` over `tcp`, one byte per read so
+/// the socket stops at the tunnel's first byte.
 fn connect_to(
     tcp: &mut TcpStream,
     host: &str,
+    port: u16,
     credentials: Option<&Socks5Credentials>,
 ) -> Result<(), Socks5ConnectError> {
-    let target = Socks5Address::new(host, TARGET_PORT).unwrap();
+    let target = Socks5Address::new(host, port).unwrap();
     let coroutine = pin!(socks5_connect(
         Io::<Socks>::new(),
         HANDLE,
@@ -162,18 +163,21 @@ fn wrong_credentials() {
 fn an_ipv4_target_tunnels_through_the_proxy() {
     let _ = env_logger::try_init();
     let mut tcp = proxy(1080);
-    connect_to(&mut tcp, TARGET_IP, None).expect("socks5 handshake");
+    connect_to(&mut tcp, TARGET_IP, TARGET_PORT, None).expect("socks5 handshake");
     assert_banner(tcp);
 }
 
-/// A target the proxy cannot resolve fails the handshake with the
+/// A target refusing the proxy's connection fails the handshake with the
 /// proxy's reply code, whichever 3proxy picks.
+///
+/// Not a name the proxy cannot resolve: 3proxy 0.9.4 answers that one
+/// `succeeded` (its internal code 100 maps to reply 0), then closes.
 #[test]
 #[ignore = "requires the proxy via tests/proxy.sh and --ignored"]
 fn a_target_the_proxy_cannot_reach_fails_with_its_reply() {
     let _ = env_logger::try_init();
     let mut tcp = proxy(1080);
-    let err = connect_to(&mut tcp, UNKNOWN_HOST, None).unwrap_err();
+    let err = connect_to(&mut tcp, TARGET_IP, CLOSED_PORT, None).unwrap_err();
     assert!(
         matches!(err, Socks5ConnectError::Reply(_)),
         "expected a reply failure, got {err:?}"
