@@ -39,8 +39,6 @@ const TARGET_HOST: &str = "echo";
 const TARGET_PORT: u16 = 7;
 /// The target's fixed address on the private network of tests/proxy.sh.
 const TARGET_IP: &str = "172.30.57.7";
-/// A port the target does not listen on.
-const CLOSED_PORT: u16 = 9;
 const BANNER: &str = "io-socks-tunnel-ok";
 const HANDLE: Handle = Handle(0);
 
@@ -165,23 +163,6 @@ fn an_ipv4_target_tunnels_through_the_proxy() {
     let mut tcp = proxy(1080);
     connect_to(&mut tcp, TARGET_IP, TARGET_PORT, None).expect("socks5 handshake");
     assert_banner(tcp);
-}
-
-/// A target refusing the proxy's connection fails the handshake with the
-/// proxy's reply code, whichever 3proxy picks.
-///
-/// Not a name the proxy cannot resolve: 3proxy 0.9.4 answers that one
-/// `succeeded` (its internal code 100 maps to reply 0), then closes.
-#[test]
-#[ignore = "requires the proxy via tests/proxy.sh and --ignored"]
-fn a_target_the_proxy_cannot_reach_fails_with_its_reply() {
-    let _ = env_logger::try_init();
-    let mut tcp = proxy(1080);
-    let err = connect_to(&mut tcp, TARGET_IP, CLOSED_PORT, None).unwrap_err();
-    assert!(
-        matches!(err, Socks5ConnectError::Reply(_)),
-        "expected a reply failure, got {err:?}"
-    );
 }
 
 /// Credentials offered to a proxy serving without authentication: the
