@@ -93,7 +93,15 @@ dependencies = [
 [[package]]
 name = "io-free"
 version = "0.1.0"
-source = "git+https://github.com/pimalaya/io-free?branch=master#15e338afe70df6271f0eeb95139e24cfd3bb385b"
+source = "git+https://github.com/pimalaya/io-free?branch=master#7a2e402a7fb061aa4d5c6fe41de114f6428fc1e4"
+
+[[package]]
+name = "io-net"
+version = "0.1.0"
+source = "git+https://github.com/pimalaya/io-net?branch=master#478f0348fdca4d44699015c83bf4549cf0183a31"
+dependencies = [
+ "io-free",
+]
 
 [[package]]
 name = "io-socks"
@@ -101,6 +109,7 @@ version = "0.1.0"
 dependencies = [
  "env_logger",
  "io-free",
+ "io-net",
  "log",
  "secrecy",
 ]
