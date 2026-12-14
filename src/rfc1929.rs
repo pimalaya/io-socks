@@ -102,9 +102,11 @@ impl fmt::Debug for Socks5Credentials {
 
 #[cfg(test)]
 mod tests {
+    use alloc::format;
+
     use secrecy::SecretString;
 
-    use crate::rfc1929::Socks5Credentials;
+    use crate::rfc1929::{Socks5Credentials, Socks5CredentialsError};
 
     #[test]
     fn encode_matches_rfc1929() {
@@ -123,5 +125,38 @@ mod tests {
         let creds = Socks5Credentials::new("user", SecretString::from("pass")).unwrap();
         let encoded = creds.encode();
         assert_eq!(encoded.capacity(), encoded.len());
+    }
+
+    #[test]
+    fn rejects_overlong_fields() {
+        let long = "x".repeat(256);
+        assert!(matches!(
+            Socks5Credentials::new(&long, SecretString::from("p")),
+            Err(Socks5CredentialsError::UsernameTooLong(256))
+        ));
+        assert!(matches!(
+            Socks5Credentials::new("u", SecretString::from(long)),
+            Err(Socks5CredentialsError::PasswordTooLong(256))
+        ));
+    }
+
+    #[test]
+    fn rejects_empty_fields() {
+        assert!(matches!(
+            Socks5Credentials::new("", SecretString::from("p")),
+            Err(Socks5CredentialsError::UsernameEmpty)
+        ));
+        assert!(matches!(
+            Socks5Credentials::new("u", SecretString::from("")),
+            Err(Socks5CredentialsError::PasswordEmpty)
+        ));
+    }
+
+    #[test]
+    fn debug_redacts_password() {
+        let creds = Socks5Credentials::new("alice", SecretString::from("secret")).unwrap();
+        let rendered = format!("{creds:?}");
+        assert!(rendered.contains("alice"));
+        assert!(!rendered.contains("secret"));
     }
 }

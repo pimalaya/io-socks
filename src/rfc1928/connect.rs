@@ -261,3 +261,74 @@ where
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use core::{fmt::Debug, marker::PhantomData};
+
+    use io_free::{buffer::Handle, io::Io, vocab};
+    use io_net::{NetError, NetRead, NetWrite};
+    use secrecy::SecretString;
+
+    use crate::{
+        rfc1928::{address::Socks5Address, connect::socks5_connect},
+        rfc1929::Socks5Credentials,
+    };
+
+    vocab! {
+        Socks, SocksYield, SocksOutput {
+            Read(NetRead),
+            Write(NetWrite),
+        }
+    }
+
+    /// Tells whether `T` implements [`Debug`] by autoref specialization:
+    /// `probe.debug()` picks [`ProbeDebug`] when it applies, else
+    /// [`ProbeOther`].
+    struct Probe<T: ?Sized>(PhantomData<T>);
+
+    impl<T> Probe<T> {
+        /// The probe of an unnamed type, from a value.
+        fn of(_: &T) -> Self {
+            Self(PhantomData)
+        }
+    }
+
+    trait ProbeDebug {
+        fn debug(&self) -> bool {
+            true
+        }
+    }
+
+    impl<T: ?Sized + Debug> ProbeDebug for Probe<T> {}
+
+    trait ProbeOther {
+        fn debug(&self) -> bool {
+            false
+        }
+    }
+
+    impl<T: ?Sized> ProbeOther for &Probe<T> {}
+
+    /// The request sum would print the bytes of a write, the password's
+    /// included.
+    #[test]
+    fn yield_implements_no_debug() {
+        let probe = &Probe::<NetError>(PhantomData);
+        assert!(probe.debug());
+
+        let probe = &Probe::<SocksYield>(PhantomData);
+        assert!(!probe.debug());
+    }
+
+    #[test]
+    fn socks5_connect_implements_no_debug() {
+        let io: Io<Socks> = Io::new();
+        let target = Socks5Address::new("example.com", 993).unwrap();
+        let credentials = Socks5Credentials::new("user", SecretString::from("pass")).unwrap();
+        let connect = socks5_connect(io, Handle(0), &target, Some(&credentials));
+
+        let probe = &Probe::of(&connect);
+        assert!(!probe.debug());
+    }
+}

@@ -4,7 +4,11 @@
 //!
 //! [RFC 1928 §5]: https://www.rfc-editor.org/rfc/rfc1928#section-5
 
-use core::{error::Error, fmt, net::IpAddr};
+use core::{
+    error::Error,
+    fmt,
+    net::{IpAddr, Ipv4Addr, Ipv6Addr},
+};
 
 use alloc::{
     string::{String, ToString},
@@ -42,9 +46,9 @@ impl Error for Socks5AddressError {}
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Socks5Address {
     /// IPv4 address and port.
-    Ipv4(core::net::Ipv4Addr, u16),
+    Ipv4(Ipv4Addr, u16),
     /// IPv6 address and port.
-    Ipv6(core::net::Ipv6Addr, u16),
+    Ipv6(Ipv6Addr, u16),
     /// Domain name and port, resolved by the proxy.
     Domain(Socks5Domain, u16),
 }
@@ -108,9 +112,11 @@ impl Socks5Domain {
 
 #[cfg(test)]
 mod tests {
+    use core::net::Ipv6Addr;
+
     use alloc::{vec, vec::Vec};
 
-    use crate::rfc1928::address::Socks5Address;
+    use crate::rfc1928::address::{Socks5Address, Socks5AddressError};
 
     fn encode(addr: &Socks5Address) -> Vec<u8> {
         let mut out = Vec::new();
@@ -136,9 +142,9 @@ mod tests {
 
     #[test]
     fn encode_ipv6() {
-        let addr = Socks5Address::Ipv6(core::net::Ipv6Addr::LOCALHOST, 443);
+        let addr = Socks5Address::Ipv6(Ipv6Addr::LOCALHOST, 443);
         let mut expected = vec![0x04u8];
-        expected.extend_from_slice(&core::net::Ipv6Addr::LOCALHOST.octets());
+        expected.extend_from_slice(&Ipv6Addr::LOCALHOST.octets());
         expected.extend_from_slice(&443u16.to_be_bytes());
         assert_eq!(encode(&addr), expected);
     }
@@ -149,5 +155,38 @@ mod tests {
         let out = encode(&Socks5Address::new(&host, 80).unwrap());
         assert_eq!(out[1], 255);
         assert_eq!(out.len(), 1 + 1 + 255 + 2);
+    }
+
+    #[test]
+    fn new_classifies_host() {
+        assert!(matches!(
+            Socks5Address::new("1.2.3.4", 993),
+            Ok(Socks5Address::Ipv4(_, 993))
+        ));
+        assert!(matches!(
+            Socks5Address::new("::1", 25),
+            Ok(Socks5Address::Ipv6(_, 25))
+        ));
+        assert!(matches!(
+            Socks5Address::new("imap.example.com", 993),
+            Ok(Socks5Address::Domain(_, 993))
+        ));
+    }
+
+    #[test]
+    fn new_rejects_overlong_domain() {
+        let host = "a".repeat(256);
+        assert_eq!(
+            Socks5Address::new(&host, 1),
+            Err(Socks5AddressError::DomainTooLong(256))
+        );
+    }
+
+    #[test]
+    fn new_rejects_empty_domain() {
+        assert_eq!(
+            Socks5Address::new("", 1),
+            Err(Socks5AddressError::DomainEmpty)
+        );
     }
 }

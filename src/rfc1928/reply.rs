@@ -63,3 +63,24 @@ impl TryFrom<u8> for Socks5Reply {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::rfc1928::reply::Socks5Reply;
+
+    #[test]
+    fn try_from_covers_rfc_failures() {
+        assert_eq!(Socks5Reply::try_from(0x01), Ok(Socks5Reply::GeneralFailure));
+        assert_eq!(
+            Socks5Reply::try_from(0x08),
+            Ok(Socks5Reply::AddressTypeNotSupported)
+        );
+    }
+
+    #[test]
+    fn try_from_gives_back_success_and_unknown_codes() {
+        assert_eq!(Socks5Reply::try_from(0x00), Err(0x00));
+        assert_eq!(Socks5Reply::try_from(0x09), Err(0x09));
+        assert_eq!(Socks5Reply::try_from(0xFF), Err(0xFF));
+    }
+}

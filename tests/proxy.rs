@@ -37,6 +37,10 @@ use secrecy::SecretString;
 const PROXY_HOST: &str = "127.0.0.1";
 const TARGET_HOST: &str = "echo";
 const TARGET_PORT: u16 = 7;
+/// The target's fixed address on the private network of tests/proxy.sh.
+const TARGET_IP: &str = "172.30.57.7";
+/// A name no resolver knows (RFC 2606).
+const UNKNOWN_HOST: &str = "io-socks.invalid";
 const BANNER: &str = "io-socks-tunnel-ok";
 const HANDLE: Handle = Handle(0);
 
@@ -54,13 +58,22 @@ fn proxy(port: u16) -> TcpStream {
     tcp
 }
 
-/// Runs the handshake over `tcp`, one byte per read so the socket stops at
-/// the tunnel's first byte.
+/// Runs the handshake to the banner target, named, over `tcp`.
 fn connect(
     tcp: &mut TcpStream,
     credentials: Option<&Socks5Credentials>,
 ) -> Result<(), Socks5ConnectError> {
-    let target = Socks5Address::new(TARGET_HOST, TARGET_PORT).unwrap();
+    connect_to(tcp, TARGET_HOST, credentials)
+}
+
+/// Runs the handshake to `host` over `tcp`, one byte per read so the
+/// socket stops at the tunnel's first byte.
+fn connect_to(
+    tcp: &mut TcpStream,
+    host: &str,
+    credentials: Option<&Socks5Credentials>,
+) -> Result<(), Socks5ConnectError> {
+    let target = Socks5Address::new(host, TARGET_PORT).unwrap();
     let coroutine = pin!(socks5_connect(
         Io::<Socks>::new(),
         HANDLE,
@@ -140,4 +153,42 @@ fn wrong_credentials() {
         ),
         "expected an auth/authorization failure, got {err:?}"
     );
+}
+
+/// An IPv4 literal goes as address type `0x01`, which the proxy connects to
+/// as is.
+#[test]
+#[ignore = "requires the proxy via tests/proxy.sh and --ignored"]
+fn an_ipv4_target_tunnels_through_the_proxy() {
+    let _ = env_logger::try_init();
+    let mut tcp = proxy(1080);
+    connect_to(&mut tcp, TARGET_IP, None).expect("socks5 handshake");
+    assert_banner(tcp);
+}
+
+/// A target the proxy cannot resolve fails the handshake with the
+/// proxy's reply code, whichever 3proxy picks.
+#[test]
+#[ignore = "requires the proxy via tests/proxy.sh and --ignored"]
+fn a_target_the_proxy_cannot_reach_fails_with_its_reply() {
+    let _ = env_logger::try_init();
+    let mut tcp = proxy(1080);
+    let err = connect_to(&mut tcp, UNKNOWN_HOST, None).unwrap_err();
+    assert!(
+        matches!(err, Socks5ConnectError::Reply(_)),
+        "expected a reply failure, got {err:?}"
+    );
+}
+
+/// Credentials offered to a proxy serving without authentication: the
+/// proxy picks no authentication, no sub-negotiation is sent and the
+/// tunnel opens.
+#[test]
+#[ignore = "requires the proxy via tests/proxy.sh and --ignored"]
+fn credentials_offered_to_a_proxy_without_auth_go_unsent() {
+    let _ = env_logger::try_init();
+    let mut tcp = proxy(1080);
+    let creds = Socks5Credentials::new("test", SecretString::from("secret")).unwrap();
+    connect(&mut tcp, Some(&creds)).expect("socks5 handshake");
+    assert_banner(tcp);
 }

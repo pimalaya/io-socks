@@ -5,7 +5,8 @@
 #
 #   - echo:  a TCP target that greets every connection with a fixed
 #            banner, then closes (alpine/socat). Reachable by the proxy
-#            as "echo:7"; never exposed to the host.
+#            as "echo:7" and at its fixed address "172.30.57.7:7"; never
+#            exposed to the host.
 #   - proxy: 3proxy serving SOCKS5 on a no-auth and an authenticated port.
 #
 # Host port map (proxy):
@@ -26,18 +27,22 @@ NET="io-socks-tests"
 ECHO="io-socks-echo"
 PROXY="io-socks-proxy"
 BANNER="io-socks-tunnel-ok"
+SUBNET="172.30.57.0/24"
+ECHO_IP="172.30.57.7"
 PROXY_IMAGE="3proxy/3proxy:0.9.4"
 ECHO_IMAGE="alpine/socat:latest"
 
 docker rm -f "$ECHO" "$PROXY" >/dev/null 2>&1 || true
 docker network rm "$NET" >/dev/null 2>&1 || true
-docker network create "$NET" >/dev/null
+docker network create --subnet "$SUBNET" "$NET" >/dev/null
 
 # Target: greet every connection with the banner, then close. Quote the
 # whole SYSTEM address so the space in the command stays one argv element.
 # The network alias "echo" is the hostname the proxy resolves (the
-# container name itself, io-socks-echo, is only used for cleanup).
+# container name itself, io-socks-echo, is only used for cleanup). Its
+# fixed address is the target of the IPv4 literal test.
 docker run -d --name "$ECHO" --rm --network "$NET" --network-alias echo \
+    --ip "$ECHO_IP" \
     "$ECHO_IMAGE" \
     TCP-LISTEN:7,fork,reuseaddr "SYSTEM:echo ${BANNER}" >/dev/null
 
@@ -91,4 +96,4 @@ done
 echo "proxy ready:"
 echo "  socks5://127.0.0.1:1080              (no auth)"
 echo "  socks5://test:secret@127.0.0.1:1081"
-echo "  target banner \"${BANNER}\" via echo:7"
+echo "  target banner \"${BANNER}\" via echo:7 and ${ECHO_IP}:7"

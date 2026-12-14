@@ -1,8 +1,9 @@
-//! # Scripted host
+//! # Hand driver
 //!
-//! A test host: each request must be the next step of the script. Writes
-//! are checked byte for byte, reads get canned bytes, split across reads
-//! when the buffer is short.
+//! Resumes the handshake's pump and answers each request in process: each
+//! request must be the next step of the script. Writes are checked byte for
+//! byte, reads get canned bytes, split across reads when the buffer is
+//! short. No socket, peer or host stands behind it.
 
 #![allow(dead_code)]
 
